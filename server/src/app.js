@@ -488,3 +488,10 @@ app.use((err, req, res, next) => {
   const duplicateMessage = err.keyPattern?.email ? 'An account with this email already exists' : 'A matching record already exists'
   res.status(status).json({ error: status === 500 ? 'Something went wrong' : err.code === 11000 ? duplicateMessage : err.message })
 })
+
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'SplitMate API is running successfully!'
+  });
+});
