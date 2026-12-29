@@ -20,7 +20,7 @@ app.use((req, res, next) => {
   if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
   next()
 })
-app.use(cors({ origin: clientOrigin, credentials: true }), express.json({ limit: '20kb' }))
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }), express.json({ limit: '20kb' }))
 app.use('/api', (req, res, next) => { req.body ||= {}; next() })
 app.get('/health', (req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503)
   .json({ status: mongoose.connection.readyState === 1 ? 'ok' : 'database-unavailable' }))

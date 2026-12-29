@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 const { app } = await import('./app.js')
 mongoose.set('bufferCommands', false)
 try {
-  await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/splitmate')
+  await mongoose.connect(process.env.MONGODB_URI || 'mongodb+srv://SplitMate:SplitMate123@splitmate.sisebyb.mongodb.net/')
   await Promise.all(Object.values(mongoose.models).map(model => model.init()))
 } catch (e) {
   console.error('MongoDB startup failed:', e.message)

@@ -39,9 +39,12 @@ export async function revokeSession(raw) {
 
 export function sessionCookie(res, raw, expiresAt) {
   res.cookie('splitmate_session', raw, {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax',
-    path: '/api', expires: expiresAt
-  })
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'none',
+    path: '/api',
+    expires: expiresAt
+  });
 }
 
 export function clearSessionCookie(res) {
