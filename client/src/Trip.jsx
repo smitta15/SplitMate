@@ -88,7 +88,6 @@ export default function Trip() {
       <span>{trip.members.length} people</span>
     </div></div><div className="trip-total-card"><span>Total expenses after refunds</span><strong>{cash(total)}</strong></div></div>
 
-    {note && <div className="inline-error" role="alert">{note}</div>}
     <div className="trip-layout">
       <div className="trip-main-column">
         <section className="expense-composer">
