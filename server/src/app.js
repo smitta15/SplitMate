@@ -11,7 +11,7 @@ import { User, Session as AuthSession } from './models/index.js'
 import { clearSessionCookie, createSession, hashPassword, hashToken, revokeSession, sendResetEmail, sessionCookie, sessionUser, token, verifyPassword } from './services/auth.js'
 
 export const app = express()
-const clientOrigin = process.env.CLIENT_URL || 'http://localhost:5173'
+const clientOrigin = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '')
 app.disable('x-powered-by')
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff')
@@ -20,7 +20,7 @@ app.use((req, res, next) => {
   if (process.env.NODE_ENV === 'production') res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
   next()
 })
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }), express.json({ limit: '20kb' }))
+app.use(cors({ origin: clientOrigin, credentials: true }), express.json({ limit: '20kb' }))
 app.use('/api', (req, res, next) => { req.body ||= {}; next() })
 app.get('/health', (req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503)
   .json({ status: mongoose.connection.readyState === 1 ? 'ok' : 'database-unavailable' }))
@@ -108,6 +108,14 @@ app.post('/api/auth/reset-password', rateLimit(10, 15 * 60 * 1000), async (req, 
   check(user, 'Reset link is invalid or expired')
   await AuthSession.deleteMany({ userId: user._id })
   res.json({ message: 'Password updated. Please log in again.' })
+})
+// Invitation details are safe to preview without an account. Joining remains authenticated below.
+app.get('/api/invitations/:token', async (req, res) => {
+  const invite = await Invitation.findOne({ tokenHash: hashToken(req.params.token), revokedAt: null, expiresAt: { $gt: new Date() } })
+  check(invite, 'Invitation is invalid or expired')
+  const trip = await Trip.findById(invite.tripId)
+  check(trip, 'Invitation is invalid or expired')
+  res.json({ trip: { id: trip._id, name: trip.name, destination: trip.destination }, memberCount: trip.members.length })
 })
 app.use('/api', requireAuth)
 app.get('/api/auth/me', (req, res) => res.json({ user: publicUser(req.user) }))
@@ -218,14 +226,6 @@ app.patch('/api/trips/:id/invitations/:invitationId/revoke', async (req, res) =>
     { revokedAt: new Date() }, { new: true }).select('-tokenHash')
   check(invite, 'Invitation is not active')
   res.json(invite)
-})
-app.get('/api/invitations/:token', async (req, res) => {
-  const invite = await Invitation.findOne({ tokenHash: hashToken(req.params.token), revokedAt: null, expiresAt: { $gt: new Date() } })
-  check(invite, 'Invitation is invalid or expired')
-  const trip = await Trip.findById(invite.tripId)
-  check(trip, 'Invitation is invalid or expired')
-  res.json({ trip: { id: trip._id, name: trip.name, destination: trip.destination }, memberCount: trip.members.length,
-    alreadyJoined: trip.members.some(m => String(m.userId || '') === String(req.user._id)) })
 })
 app.post('/api/invitations/:token/join', async (req, res) => {
   const invite = await Invitation.findOneAndUpdate({ tokenHash: hashToken(req.params.token), revokedAt: null, expiresAt: { $gt: new Date() } },

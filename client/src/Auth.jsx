@@ -35,8 +35,8 @@ export default function Auth({ onUser }) {
     </form>
     {note && <p role="status" className="auth-message">{note}</p>}
     <div className="auth-links">
-      {mode !== 'login' && !reset && <Link to="/login">Log in</Link>}
-      {mode !== 'signup' && !forgot && !reset && <Link to="/signup">Create account</Link>}
+      {mode !== 'login' && !reset && <Link to="/login" state={location.state}>Log in</Link>}
+      {mode !== 'signup' && !forgot && !reset && <Link to="/signup" state={location.state}>Create account</Link>}
       {mode === 'login' && <Link to="/forgot-password">Forgot password?</Link>}
       {mode === 'reset-password' && <Link to="/login">Back to log in</Link>}
     </div>

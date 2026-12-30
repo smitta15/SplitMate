@@ -2,7 +2,8 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { LayoutDashboard, LogOut, Map, Settings as SettingsIcon, Split, UserRound } from 'lucide-react'
-import { Toaster } from 'react-hot-toast'
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
 import Dashboard from './Dashboard.jsx'
 import Trips from './Trips.jsx'
 import Trip from './Trip.jsx'
@@ -24,7 +25,7 @@ function App() {
   const logout = async () => { try { await api.post('/auth/logout') } finally { setUser(null); go('/login') } }
   const isAuthPage = ['/login', '/signup', '/forgot-password', '/reset-password'].includes(location.pathname)
   return <div className="app-root">
-    <Toaster position="top-right" gutter={10} />
+    <ToastContainer position="top-right" autoClose={3500} newestOnTop closeOnClick pauseOnFocusLoss theme={theme} />
     <header className="site-header">
       <div className="site-header-inner">
         <Link to={user ? '/' : '/login'} className="brand"><span className="brand-mark"><Split size={20} strokeWidth={2.5} /></span><span>splitmate</span></Link>
@@ -44,7 +45,7 @@ function App() {
         <Route path="/" element={user ? <Dashboard user={user} /> : <Navigate to="/login" state={{ from: location }} replace />} />
         <Route path="/trips" element={user ? <Trips user={user} /> : <Navigate to="/login" state={{ from: location }} replace />} />
         <Route path="/trips/:id" element={user ? <Trip /> : <Navigate to="/login" state={{ from: location }} replace />} />
-        <Route path="/invite/:token" element={user ? <Invite /> : <Navigate to="/login" state={{ from: location }} replace />} />
+        <Route path="/invite/:token" element={<Invite />} />
         <Route path="/profile" element={user ? <Profile user={user} onUser={setUser} /> : <Navigate to="/login" state={{ from: location }} replace />} />
         <Route path="/settings" element={user ? <Settings theme={theme} setTheme={setTheme} /> : <Navigate to="/login" state={{ from: location }} replace />} />
         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />

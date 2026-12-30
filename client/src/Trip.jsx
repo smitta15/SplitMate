@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, ReceiptText, Share2, Sparkles, Trash2, UserMinus, Users, X } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { ArrowLeft, ArrowRight, Check, Copy, Pencil, Plus, ReceiptText, Share2, Sparkles, Trash2, UserMinus, Users, X } from 'lucide-react'
+import { toast } from 'react-toastify'
 import { api, message, money } from './api'
 import Editor from './Editor.jsx'
 
@@ -45,14 +45,9 @@ export default function Trip() {
     setBusy(true); setNote('')
     try { await fn(); await load() } catch (e) {
       const error = message(e)
-      if (error === 'This member has financial history and cannot be removed') {
-        setNote('')
-        toast.custom(t => <div className={`financial-removal-toast ${t.visible ? 'toast-enter' : 'toast-leave'}`} role="alert">
-          <span className="financial-toast-icon"><AlertTriangle size={18} /></span>
-          <p>This member has financial history and cannot be removed.</p>
-          <button type="button" className="financial-toast-close" aria-label="Dismiss notification" onClick={() => toast.dismiss(t.id)}><X size={16} /></button>
-        </div>, { duration: 5000, position: 'top-right' })
-      } else setNote(error)
+      if (error === 'This member has financial history and cannot be removed') setNote('')
+      else setNote(error)
+      toast.error(error)
     }
     setBusy(false)
   }
@@ -145,8 +140,8 @@ export default function Trip() {
         <section className="members-panel"><div className="trip-section-title"><div><p className="eyebrow">The group</p><h2>Members <span className="count-pill">{trip.members.length}</span></h2></div><span className="members-icon"><Users size={17} /></span></div>
           {trip.members.map(m => <div key={m.id} className="member-row"><span className="person-label"><span className="person-dot">{m.name.slice(0, 1).toUpperCase()}</span><span>{m.name}</span></span>{m.userId ? <span className="joined-label"><Check size={13} /> Joined</span> : <span className="guest-label">Invited</span>}{isOwner && String(m.userId || '') !== String(currentUser?.id) && (removeTarget === m.id ? <span className="member-remove-confirm"><span>Remove {m.name}?</span><button className="button-secondary" disabled={busy} onClick={() => setRemoveTarget('')}>Cancel</button><button className="reject-button" disabled={busy} onClick={() => run(async () => { await api.delete(`/trips/${id}/members/${m.id}`); setRemoveTarget('') })}>Remove</button></span> : <button className="member-remove" title={`Remove ${m.name}`} aria-label={`Remove ${m.name}`} disabled={busy} onClick={() => setRemoveTarget(m.id)}><UserMinus size={15} /></button>)}</div>)}
           {isOwner && <div className="invite-tools"><label>Add a person<input maxLength="40" placeholder="Friend’s name" value={newName} onChange={e => setNewName(e.target.value)} /></label><button className="button-secondary" disabled={!newName.trim() || busy} onClick={() => run(async () => { await api.put(`/trips/${id}`, { addMembers: [newName] }); setNewName('') })}><Plus size={15} /> Add member</button>
-            <label>Invitation expires<select value={expiryDays} onChange={e => setExpiryDays(Number(e.target.value))}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option></select></label><button className="invite-button" disabled={busy} onClick={() => run(async () => { const r = await api.post(`/trips/${id}/invitations`, { expiresInDays: expiryDays }); setInviteUrl(r.data.url); const list = await api.get(`/trips/${id}/invitations`); setInvitations(list.data) })}><Share2 size={15} /> Create invite link</button>
-            {inviteUrl && <div className="share-link"><input readOnly aria-label="Invitation link" value={inviteUrl} onFocus={e => e.target.select()} /><button className="icon-button" aria-label="Copy invitation link" title={copied ? 'Copied' : 'Copy link'} onClick={async () => { try { await navigator.clipboard.writeText(inviteUrl); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { setCopied(false) } }}><Copy size={15} /></button></div>}
+            <label>Invitation expires<select value={expiryDays} onChange={e => setExpiryDays(Number(e.target.value))}><option value={1}>1 day</option><option value={7}>7 days</option><option value={30}>30 days</option></select></label><button className="invite-button" disabled={busy} onClick={() => run(async () => { const r = await api.post(`/trips/${id}/invitations`, { expiresInDays: expiryDays }); setInviteUrl(r.data.url); const list = await api.get(`/trips/${id}/invitations`); setInvitations(list.data); toast.success('Invitation link created') })}><Share2 size={15} /> Create invite link</button>
+            {inviteUrl && <div className="share-link"><input readOnly aria-label="Invitation link" value={inviteUrl} onFocus={e => e.target.select()} /><button className="icon-button" aria-label="Copy invitation link" title={copied ? 'Copied' : 'Copy link'} onClick={async () => { try { await navigator.clipboard.writeText(inviteUrl); setCopied(true); toast.success('Invitation link copied'); setTimeout(() => setCopied(false), 1800) } catch { setCopied(false); toast.error('Could not copy link. Select and copy it instead.') } }}><Copy size={15} /></button></div>}
             {invitations.filter(i => !i.revokedAt && new Date(i.expiresAt) > new Date()).map(i => <div key={i._id} className="active-invite"><span>Link active until {new Date(i.expiresAt).toLocaleDateString()}</span><button className="member-remove" title="Revoke invitation" aria-label="Revoke invitation" onClick={() => run(async () => { await api.patch(`/trips/${id}/invitations/${i._id}/revoke`); setInvitations(invitations.map(x => x._id === i._id ? { ...x, revokedAt: new Date().toISOString() } : x)) })}><X size={15} /></button></div>)}
           </div>}
         </section>
